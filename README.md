@@ -4,6 +4,11 @@ A sophisticated Flutter application that uses **Google Vertex AI** (via Firebase
 
 ---
 
+## 📲 Download Release APK
+Get the latest pre-compiled Android release: [Download Lexicon Pro APK](https://drive.google.com/file/d/14GHMXOmrovO1GLeqyj786C1f4p3PnyAw/view?usp=sharing)
+
+---
+
 ## 💡 Why Lexicon Pro?
 
 Manually entering contact information from physical business cards is time-consuming, tedious, and prone to human error. **Lexicon Pro** was introduced to solve this bottleneck by combining advanced AI-powered text recognition with seamless native mobile integration:
