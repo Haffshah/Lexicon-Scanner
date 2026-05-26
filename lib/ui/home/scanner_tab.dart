@@ -425,7 +425,7 @@ class _ScannerTabState extends State<ScannerTab> with SingleTickerProviderStateM
                               borderRadius: BorderRadius.circular(AppSizes.radiusLG),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.primary.withOpacity(0.12),
+                                  color: AppColors.primary.withAlpha(31),
                                   blurRadius: 15,
                                   spreadRadius: 2,
                                 ),
@@ -434,31 +434,29 @@ class _ScannerTabState extends State<ScannerTab> with SingleTickerProviderStateM
                           ),
 
                           // Scanning laser line moving across the entire preview
-                          LayoutBuilder(
-                            builder: (context, constraints) {
-                              return AnimatedBuilder(
-                                animation: _laserController,
-                                builder: (context, child) {
-                                  final double topOffset = (constraints.maxHeight - 4) * _laserController.value;
-                                  return Positioned(
-                                    top: topOffset,
-                                    left: 6,
-                                    right: 6,
-                                    child: Container(
-                                      height: 3,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.primary,
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: AppColors.primary.withOpacity(0.85),
-                                            blurRadius: 10,
-                                            spreadRadius: 1.5,
-                                          ),
-                                        ],
+                          AnimatedBuilder(
+                            animation: _laserController,
+                            builder: (context, child) {
+                              final double containerWidth = MediaQuery.of(context).size.width - 40;
+                              final double containerHeight = containerWidth / (AppSizes.scanFrameWidth / AppSizes.scanFrameHeight);
+                              final double topOffset = (containerHeight - 4) * _laserController.value;
+                              return Positioned(
+                                top: topOffset,
+                                left: 6,
+                                right: 6,
+                                child: Container(
+                                  height: 3,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppColors.primary.withAlpha(217),
+                                        blurRadius: 10,
+                                        spreadRadius: 1.5,
                                       ),
-                                    ),
-                                  );
-                                },
+                                    ],
+                                  ),
+                                ),
                               );
                             },
                           ),

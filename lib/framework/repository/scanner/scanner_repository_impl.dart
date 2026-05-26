@@ -47,6 +47,9 @@ class ScannerRepositoryImpl implements ScannerRepository {
         AppLogger.i('Analyzing card via Direct Client Vertex AI');
         final model = FirebaseAI.googleAI().generativeModel(
           model: 'gemini-3.1-flash-lite',
+          generationConfig: GenerationConfig(
+            responseMimeType: 'application/json',
+          ),
         );
 
         final content = [
@@ -67,16 +70,37 @@ class ScannerRepositoryImpl implements ScannerRepository {
         final responseText = response.text;
 
         if (responseText != null) {
-          // Parse the JSON block cleanly between the first { and last }
-          String cleanedJson = responseText;
+          String cleanedJson = responseText.trim();
+
+          // Strip markdown code block wrapping if present
+          if (cleanedJson.startsWith('```')) {
+            final int firstLineEnd = cleanedJson.indexOf('\n');
+            if (firstLineEnd != -1) {
+              cleanedJson = cleanedJson.substring(firstLineEnd + 1);
+            }
+            if (cleanedJson.endsWith('```')) {
+              cleanedJson = cleanedJson.substring(0, cleanedJson.length - 3);
+            }
+            cleanedJson = cleanedJson.trim();
+          }
+
+          // Clean substring between first { and last } as fallback
           final int jsonStartIndex = cleanedJson.indexOf('{');
           final int jsonEndIndex = cleanedJson.lastIndexOf('}');
           if (jsonStartIndex != -1 && jsonEndIndex != -1) {
             cleanedJson = cleanedJson.substring(jsonStartIndex, jsonEndIndex + 1);
           }
 
-          final Map<String, dynamic> parsedJson = json.decode(cleanedJson.trim());
-          return ApiResult.success(ScannedContactModel.fromJson(parsedJson));
+          // Clean trailing commas which cause Dart JSON decoder exceptions
+          cleanedJson = cleanedJson.replaceAll(RegExp(r',\s*([\}\]])'), r'$1');
+
+          try {
+            final Map<String, dynamic> parsedJson = json.decode(cleanedJson.trim());
+            return ApiResult.success(ScannedContactModel.fromJson(parsedJson));
+          } catch (jsonError) {
+            AppLogger.e('Failed to decode raw response: $responseText', error: jsonError);
+            return ApiResult.failure('Extracted data structure was invalid: $jsonError');
+          }
         } else {
           return const ApiResult.failure("Empty response from Vertex AI engine");
         }

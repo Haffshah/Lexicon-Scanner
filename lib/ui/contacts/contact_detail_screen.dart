@@ -159,21 +159,32 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
           }
         }
 
-        if (!mounted) return;
         if (saved) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Successfully exported directly to Native Contacts!'),
-              backgroundColor: AppColors.success,
-            ),
+          final updated = _contact!.copyWith(
+            exportedToDevice: true,
+            nativeContactId: fcContact.id.isNotEmpty ? fcContact.id : null,
           );
+          await _contactsController.saveContact(updated);
+          if (mounted) {
+            setState(() {
+              _contact = updated;
+            });
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Successfully exported directly to Native Contacts!'),
+                backgroundColor: AppColors.success,
+              ),
+            );
+          }
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Export to Native Contacts cancelled.'),
-              backgroundColor: AppColors.warning,
-            ),
-          );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Export to Native Contacts cancelled.'),
+                backgroundColor: AppColors.warning,
+              ),
+            );
+          }
         }
       } catch (e) {
         if (!mounted) return;
@@ -317,10 +328,10 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
   @override
   Widget build(BuildContext context) {
     if (_contact == null) {
-      return Scaffold(
+      return const Scaffold(
         backgroundColor: AppColors.bgDark,
-        appBar: const CommonAppBar(title: 'Contact Details'),
-        body: const Center(child: Text('Contact not found.')),
+        appBar: CommonAppBar(title: 'Contact Details'),
+        body: Center(child: Text('Contact not found.')),
       );
     }
 
@@ -422,6 +433,13 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
                   icon: Icons.share,
                   isOutlined: true,
                   onPressed: _shareContact,
+                ),
+                const SizedBox(height: AppSizes.s12),
+                CommonButton(
+                  text: _contact!.exportedToDevice ? 'Resync to Phone Contacts' : 'Export to Phone Contacts',
+                  icon: Icons.contact_phone,
+                  isOutlined: true,
+                  onPressed: _exportToNative,
                 ),
                 const SizedBox(height: AppSizes.s32),
 

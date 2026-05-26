@@ -4,6 +4,13 @@ A sophisticated Flutter application that uses **Google Vertex AI** (via Firebase
 
 ---
 
+## 🎬 Working Demos
+Watch the app in action:
+* [Demo Video 1](https://drive.google.com/file/d/1rOzXZX9onRH-oOe3HH2GlP-4QhZmhsdg/view?usp=sharing)
+* [Demo Video 2](https://drive.google.com/file/d/1Hy-fuTkE260ss_6Va-c2QMozCAxtpXZZ/view?usp=sharing)
+
+---
+
 ## ✨ Features
 
 - 📸 **Live Camera Preview** — Real-time camera feed with a golden alignment guide frame
