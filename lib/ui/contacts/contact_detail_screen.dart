@@ -36,6 +36,8 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
   late TextEditingController _companyController;
   late TextEditingController _emailController;
   late TextEditingController _phoneController;
+  late TextEditingController _websiteController;
+  late TextEditingController _addressController;
   late TextEditingController _notesController;
 
   @override
@@ -62,6 +64,12 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
       _phoneController = TextEditingController(
         text: _contact!.phones.isNotEmpty ? _contact!.phones.first : '',
       );
+      _websiteController = TextEditingController(
+        text: _contact!.websites.isNotEmpty ? _contact!.websites.first : '',
+      );
+      _addressController = TextEditingController(
+        text: _contact!.addresses.isNotEmpty ? _contact!.addresses.first : '',
+      );
       _notesController = TextEditingController(text: _contact!.notes ?? '');
     }
   }
@@ -73,6 +81,8 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
     _companyController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _websiteController.dispose();
+    _addressController.dispose();
     _notesController.dispose();
     super.dispose();
   }
@@ -107,6 +117,10 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
 
         // Phones
         fcContact.phones = _contact!.phones.map((p) => fc.Phone(p)).toList();
+
+        // Websites & Addresses
+        fcContact.websites = _contact!.websites.map((w) => fc.Website(w)).toList();
+        fcContact.addresses = _contact!.addresses.map((a) => fc.Address(a)).toList();
 
         // Notes
         if (_contact!.notes != null) {
@@ -251,6 +265,8 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
       company: _companyController.text,
       emails: [_emailController.text].where((e) => e.isNotEmpty).toList(),
       phones: [_phoneController.text].where((p) => p.isNotEmpty).toList(),
+      websites: [_websiteController.text].where((w) => w.isNotEmpty).toList(),
+      addresses: [_addressController.text].where((a) => a.isNotEmpty).toList(),
       notes: _notesController.text,
     );
 
@@ -412,6 +428,8 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
                 // Fields detail
                 _buildDetailTile(Icons.phone, 'Phone Number', _phoneController.text),
                 _buildDetailTile(Icons.email, 'Email Address', _emailController.text),
+                _buildDetailTile(Icons.language, 'Website', _websiteController.text),
+                _buildDetailTile(Icons.location_on, 'Address', _addressController.text),
                 _buildDetailTile(Icons.notes, 'Notes', _notesController.text),
               ] else ...[
                 // Edit fields
@@ -446,6 +464,19 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   prefixIcon: Icons.email,
+                ),
+                const SizedBox(height: AppSizes.s16),
+                CommonFormField(
+                  label: 'Website',
+                  controller: _websiteController,
+                  keyboardType: TextInputType.url,
+                  prefixIcon: Icons.language,
+                ),
+                const SizedBox(height: AppSizes.s16),
+                CommonFormField(
+                  label: 'Address',
+                  controller: _addressController,
+                  prefixIcon: Icons.location_on,
                 ),
                 const SizedBox(height: AppSizes.s16),
                 CommonFormField(

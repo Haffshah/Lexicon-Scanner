@@ -40,10 +40,8 @@ class _ScannerTabState extends State<ScannerTab> with SingleTickerProviderStateM
     _scannerController.addListener(_onScannerStateChanged);
     _laserController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 2500, milliseconds: 0),
+      duration: const Duration(seconds: 2),
     );
-    // Let's set it to a correct duration (2 seconds) and repeat it.
-    _laserController.duration = const Duration(seconds: 2);
     _laserController.repeat(reverse: true);
   }
 
@@ -98,6 +96,14 @@ class _ScannerTabState extends State<ScannerTab> with SingleTickerProviderStateM
       } else if (_scannerController.scanState.isError) {
         // Suppress showing error on screen
         AppLogger.w('Card analysis failed: ${_scannerController.scanState.errorMessage}');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(_scannerController.scanState.errorMessage ?? 'Card analysis failed.'),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
       }
     }
   }
@@ -165,6 +171,12 @@ class _ScannerTabState extends State<ScannerTab> with SingleTickerProviderStateM
     final String phone = (editableContact['phones'] != null && (editableContact['phones'] as List).isNotEmpty)
         ? editableContact['phones'].first
         : '';
+    final String website = (editableContact['websites'] != null && (editableContact['websites'] as List).isNotEmpty)
+        ? editableContact['websites'].first
+        : '';
+    final String address = (editableContact['addresses'] != null && (editableContact['addresses'] as List).isNotEmpty)
+        ? editableContact['addresses'].first
+        : '';
     final String notes = editableContact['notes'] ?? '';
 
     final nameController = TextEditingController(text: name);
@@ -172,6 +184,8 @@ class _ScannerTabState extends State<ScannerTab> with SingleTickerProviderStateM
     final companyController = TextEditingController(text: company);
     final emailController = TextEditingController(text: email);
     final phoneController = TextEditingController(text: phone);
+    final websiteController = TextEditingController(text: website);
+    final addressController = TextEditingController(text: address);
     final notesController = TextEditingController(text: notes);
 
     showModalBottomSheet(
@@ -250,6 +264,27 @@ class _ScannerTabState extends State<ScannerTab> with SingleTickerProviderStateM
                   keyboardType: TextInputType.phone,
                   prefixIcon: Icons.phone,
                 ),
+                const SizedBox(height: AppSizes.s16),
+                CommonFormField(
+                  label: 'Website',
+                  controller: websiteController,
+                  keyboardType: TextInputType.url,
+                  prefixIcon: Icons.language,
+                ),
+                const SizedBox(height: AppSizes.s16),
+                CommonFormField(
+                  label: 'Address',
+                  controller: addressController,
+                  prefixIcon: Icons.location_on,
+                ),
+                const SizedBox(height: AppSizes.s16),
+                CommonFormField(
+                  label: 'Notes / Extraction Metadata',
+                  controller: notesController,
+                  prefixIcon: Icons.notes,
+                ),
+                const SizedBox(height: AppSizes.s20),
+
                 // Call Option (Only if phone number is available)
                 ListenableBuilder(
                   listenable: phoneController,
@@ -281,6 +316,8 @@ class _ScannerTabState extends State<ScannerTab> with SingleTickerProviderStateM
                       companyController.text,
                       emailController.text,
                       phoneController.text,
+                      websiteController.text,
+                      addressController.text,
                       notesController.text,
                     );
                   },
@@ -303,6 +340,8 @@ class _ScannerTabState extends State<ScannerTab> with SingleTickerProviderStateM
     String company,
     String email,
     String phone,
+    String website,
+    String address,
     String notes,
   ) async {
     // Explicitly request native contact permission before proceeding to save/sync
@@ -323,6 +362,8 @@ class _ScannerTabState extends State<ScannerTab> with SingleTickerProviderStateM
       company: company,
       emails: email.isNotEmpty ? [email] : [],
       phones: phone.isNotEmpty ? [phone] : [],
+      websites: website.isNotEmpty ? [website] : [],
+      addresses: address.isNotEmpty ? [address] : [],
       notes: notes,
     );
 

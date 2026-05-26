@@ -1,4 +1,5 @@
 import 'package:contact_scanner/firebase_options.dart';
+import 'package:contact_scanner/framework/dependency_injection/inject.dart';
 import 'package:contact_scanner/ui/splash/splash_screen.dart';
 import 'package:contact_scanner/ui/utils/const/globals.dart';
 import 'package:contact_scanner/ui/utils/theme/app_theme.dart';
@@ -17,6 +18,9 @@ void main() async {
   } catch (e) {
     debugPrint('Error in Firebase Initialization: $e');
   }
+
+  // Initialize dependency injection
+  await configureDependencies();
 
   // Set system UI style for immersive dark theme feel
   SystemChrome.setSystemUIOverlayStyle(

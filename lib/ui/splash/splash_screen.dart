@@ -1,4 +1,3 @@
-import 'package:contact_scanner/framework/dependency_injection/inject.dart';
 import 'package:contact_scanner/framework/utility/local_session.dart';
 import 'package:contact_scanner/ui/home/home_screen.dart';
 import 'package:contact_scanner/ui/utils/theme/app_colors.dart';
@@ -43,7 +42,6 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   Future<void> _initializeApp() async {
     // Wait for splash animation and configuration
     await Future.wait([
-      configureDependencies(),
       LocalSession.init(),
       Future.delayed(const Duration(milliseconds: 2500)),
     ]);

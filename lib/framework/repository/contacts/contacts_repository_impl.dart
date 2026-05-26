@@ -177,6 +177,8 @@ class ContactsRepositoryImpl implements ContactsRepository {
 
         fcContact.phones = contact.phones.map((p) => Phone(p)).toList();
         fcContact.emails = contact.emails.map((e) => Email(e)).toList();
+        fcContact.websites = contact.websites.map((w) => Website(w)).toList();
+        fcContact.addresses = contact.addresses.map((a) => Address(a)).toList();
 
         if (contact.notes != null && contact.notes!.isNotEmpty) {
           fcContact.notes = [Note(contact.notes!)];
