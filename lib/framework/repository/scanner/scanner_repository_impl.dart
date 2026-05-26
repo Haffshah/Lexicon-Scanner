@@ -84,9 +84,20 @@ class ScannerRepositoryImpl implements ScannerRepository {
             cleanedJson = cleanedJson.trim();
           }
 
-          // Clean substring between first { and last } as fallback
-          final int jsonStartIndex = cleanedJson.indexOf('{');
-          final int jsonEndIndex = cleanedJson.lastIndexOf('}');
+          // Clean substring between boundaries as fallback
+          int jsonStartIndex = cleanedJson.indexOf('{');
+          int jsonEndIndex = cleanedJson.lastIndexOf('}');
+
+          final int arrayStartIndex = cleanedJson.indexOf('[');
+          final int arrayEndIndex = cleanedJson.lastIndexOf(']');
+
+          if (arrayStartIndex != -1 && arrayEndIndex != -1) {
+            if (jsonStartIndex == -1 || arrayStartIndex < jsonStartIndex) {
+              jsonStartIndex = arrayStartIndex;
+              jsonEndIndex = arrayEndIndex;
+            }
+          }
+
           if (jsonStartIndex != -1 && jsonEndIndex != -1) {
             cleanedJson = cleanedJson.substring(jsonStartIndex, jsonEndIndex + 1);
           }
@@ -95,7 +106,21 @@ class ScannerRepositoryImpl implements ScannerRepository {
           cleanedJson = cleanedJson.replaceAll(RegExp(r',\s*([\}\]])'), r'$1');
 
           try {
-            final Map<String, dynamic> parsedJson = json.decode(cleanedJson.trim());
+            final dynamic decoded = json.decode(cleanedJson.trim());
+            Map<String, dynamic> parsedJson;
+
+            if (decoded is List) {
+              if (decoded.isNotEmpty && decoded.first is Map) {
+                parsedJson = Map<String, dynamic>.from(decoded.first as Map);
+              } else {
+                return const ApiResult.failure("Invalid empty or non-object list from AI engine");
+              }
+            } else if (decoded is Map) {
+              parsedJson = Map<String, dynamic>.from(decoded);
+            } else {
+              return const ApiResult.failure("Response from AI engine was not a valid JSON object or list");
+            }
+
             return ApiResult.success(ScannedContactModel.fromJson(parsedJson));
           } catch (jsonError) {
             AppLogger.e('Failed to decode raw response: $responseText', error: jsonError);
