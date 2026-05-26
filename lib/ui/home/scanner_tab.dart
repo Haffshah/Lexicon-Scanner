@@ -388,73 +388,83 @@ class _ScannerTabState extends State<ScannerTab> with SingleTickerProviderStateM
         children: [
           // Camera Preview Window
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSizes.s20),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppSizes.radiusLG),
-                child: Container(
-                  color: AppColors.bgCard,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      if (_isCameraInitialized && _cameraController != null)
-                        CameraPreview(_cameraController!)
-                      else
-                        const Center(
-                          child: CircularProgressIndicator(
-                            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-                          ),
-                        ),
-
-                      // Scanning Frame overlay with moving laser line animation
-                      SizedBox(
-                        width: AppSizes.scanFrameWidth,
-                        height: AppSizes.scanFrameHeight,
-                        child: Stack(
-                          children: [
-                            // Glowing Frame Border
-                            Container(
-                              decoration: BoxDecoration(
-                                border: Border.all(color: AppColors.primary, width: 2),
-                                borderRadius: BorderRadius.circular(AppSizes.radiusMD),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.primary.withOpacity(0.12),
-                                    blurRadius: 15,
-                                    spreadRadius: 2,
-                                  ),
-                                ],
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSizes.s20),
+                child: AspectRatio(
+                  aspectRatio: AppSizes.scanFrameWidth / AppSizes.scanFrameHeight,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppSizes.radiusLG),
+                    child: Container(
+                      color: AppColors.bgCard,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          if (_isCameraInitialized && _cameraController != null)
+                            SizedBox.expand(
+                              child: FittedBox(
+                                fit: BoxFit.cover,
+                                child: SizedBox(
+                                  width: 100,
+                                  height: 100 * _cameraController!.value.aspectRatio,
+                                  child: CameraPreview(_cameraController!),
+                                ),
+                              ),
+                            )
+                          else
+                            const Center(
+                              child: CircularProgressIndicator(
+                                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
                               ),
                             ),
-                            // Scanning laser line
-                            AnimatedBuilder(
-                              animation: _laserController,
-                              builder: (context, child) {
-                                final double topOffset = (AppSizes.scanFrameHeight - 4) * _laserController.value;
-                                return Positioned(
-                                  top: topOffset,
-                                  left: 6,
-                                  right: 6,
-                                  child: Container(
-                                    height: 3,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: AppColors.primary.withOpacity(0.85),
-                                          blurRadius: 10,
-                                          spreadRadius: 1.5,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
+
+                          // Glowing Frame Border directly on the preview window
+                          Container(
+                            decoration: BoxDecoration(
+                              border: Border.all(color: AppColors.primary, width: 2),
+                              borderRadius: BorderRadius.circular(AppSizes.radiusLG),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.primary.withOpacity(0.12),
+                                  blurRadius: 15,
+                                  spreadRadius: 2,
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+
+                          // Scanning laser line moving across the entire preview
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              return AnimatedBuilder(
+                                animation: _laserController,
+                                builder: (context, child) {
+                                  final double topOffset = (constraints.maxHeight - 4) * _laserController.value;
+                                  return Positioned(
+                                    top: topOffset,
+                                    left: 6,
+                                    right: 6,
+                                    child: Container(
+                                      height: 3,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: AppColors.primary.withOpacity(0.85),
+                                            blurRadius: 10,
+                                            spreadRadius: 1.5,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),

@@ -30,7 +30,7 @@ class AppStrings {
   static const String scannerTitle           = 'LEXICON PRO';
   static const String scanInstruction        = 'Align card inside frame & shoot';
   static const String capturingFrame         = 'Capturing frame...';
-  static const String extractingFields       = 'Extracting fields with Gemini...';
+  static const String extractingFields       = 'Extracting fields...';
   static const String extractionComplete     = 'Extraction complete';
   static const String noCamera              = 'No camera available on this device';
 

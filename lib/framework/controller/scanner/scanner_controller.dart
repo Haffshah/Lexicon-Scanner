@@ -23,9 +23,9 @@ class ScannerController extends ChangeNotifier {
 
   // ─── Actions ──────────────────────────────────────────────────────────────────
 
-  /// Sends a captured image (as bytes) to Gemini for contact extraction.
+  /// Sends a captured image (as bytes) to AI model for contact extraction.
   Future<void> analyzeBusinessCard(List<int> imageBytes) async {
-    _setProcessing(true, 'Extracting fields with Gemini...');
+    _setProcessing(true, 'Extracting fields...');
     _scanState = _scanState.loading;
     notifyListeners();
 

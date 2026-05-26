@@ -1,13 +1,13 @@
 # 📇 Lexicon Pro — Business Card Scanner & Contact Sync
 
-A sophisticated Flutter application that uses **Google Gemini AI** (via Firebase AI Logic) to instantly scan physical business cards, extract structured contact data using OCR intelligence, and export directly to the native iOS/Android address book.
+A sophisticated Flutter application that uses **Google Vertex AI** (via Firebase AI Logic) to instantly scan physical business cards, extract structured contact data using OCR intelligence, and export directly to the native iOS/Android address book.
 
 ---
 
 ## ✨ Features
 
 - 📸 **Live Camera Preview** — Real-time camera feed with a golden alignment guide frame
-- 🤖 **Gemini AI Extraction** — Powered by `gemini-1.5-flash` for fast, accurate OCR parsing
+- 🤖 **AI Extraction** — Powered by Vertex AI for fast, accurate OCR parsing
 - 🔐 **Secure Proxy Mode** — Route AI calls through your own backend to protect API keys
 - ✏️ **Edit Before Saving** — Review and correct extracted fields in an inline bottom sheet
 - 📱 **Native Contact Export** — Saves directly to the device's address book (iOS & Android)
@@ -34,7 +34,7 @@ A sophisticated Flutter application that uses **Google Gemini AI** (via Firebase
 ### Prerequisites
 
 - [Flutter SDK](https://docs.flutter.dev/get-started/install) ≥ 3.0.0
-- A Firebase project with **Firebase AI Logic** (Vertex AI / Gemini) enabled
+- A Firebase project with **Firebase AI Logic** (Vertex AI) enabled
 - Android Studio / Xcode for running on device/emulator
 
 ### 1. Clone the Repository
@@ -47,7 +47,7 @@ cd contact_scanner
 ### 2. Firebase Setup
 
 1. Go to the [Firebase Console](https://console.firebase.google.com/) and create a project.
-2. Enable **Firebase AI Logic** (Gemini API) in your project.
+2. Enable **Firebase AI Logic** (Vertex AI API) in your project.
 3. Register your Android and/or iOS app inside the Firebase console.
 4. Download the generated config files:
    - Android: `google-services.json` → place in `android/app/`
@@ -78,11 +78,11 @@ Set `_useSecureProxyBackend = true` and update the backend URL:
 Uri.parse('https://YOUR_BACKEND_URL/api/scan-card'),
 ```
 
-Deploy a simple Express proxy that forwards the image to Gemini. This prevents your API key from being extracted from the app binary.
+Deploy a simple Express proxy that forwards the image to the AI backend. This prevents your API key from being extracted from the app binary.
 
 **Mode B — Direct Firebase AI (Great for Development):**
 
-Set `_useSecureProxyBackend = false`. The app calls Gemini directly using Firebase AI Logic. Ensure Firebase is fully configured before using this mode.
+Set `_useSecureProxyBackend = false`. The app calls the AI model directly using Firebase AI Logic. Ensure Firebase is fully configured before using this mode.
 
 ### 5. Platform Permissions
 
@@ -116,12 +116,12 @@ flutter run
 
 ```
 lib/
-└── main.dart           # App entry point, Firebase init, camera setup
-    ├── MyApp           # MaterialApp with dark gold theme
-    └── BusinessCardScannerScreen
-        ├── _captureAndAnalyze()     # Captures image & calls Gemini
-        ├── _saveToPhoneContacts()   # Exports to native address book
-        └── _showEditSaveDialog()    # Review/edit bottom sheet
+119: └── main.dart           # App entry point, Firebase init, camera setup
+120:     ├── MyApp           # MaterialApp with dark gold theme
+121:     └── BusinessCardScannerScreen
+122:         ├── _captureAndAnalyze()     # Captures image & calls AI backend
+123:         ├── _saveToPhoneContacts()   # Exports to native address book
+124:         └── _showEditSaveDialog()    # Review/edit bottom sheet
 ```
 
 ---
