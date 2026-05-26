@@ -26,23 +26,32 @@ class ScannerTab extends StatefulWidget {
   State<ScannerTab> createState() => _ScannerTabState();
 }
 
-class _ScannerTabState extends State<ScannerTab> {
+class _ScannerTabState extends State<ScannerTab> with SingleTickerProviderStateMixin {
   final ScannerController _scannerController = getIt<ScannerController>();
   final ContactsController _contactsController = getIt<ContactsController>();
   CameraController? _cameraController;
   bool _isCameraInitialized = false;
+  late AnimationController _laserController;
 
   @override
   void initState() {
     super.initState();
     _requestCameraPermission();
     _scannerController.addListener(_onScannerStateChanged);
+    _laserController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2500, milliseconds: 0),
+    );
+    // Let's set it to a correct duration (2 seconds) and repeat it.
+    _laserController.duration = const Duration(seconds: 2);
+    _laserController.repeat(reverse: true);
   }
 
   @override
   void dispose() {
     _scannerController.removeListener(_onScannerStateChanged);
     _cameraController?.dispose();
+    _laserController.dispose();
     super.dispose();
   }
 
@@ -262,35 +271,17 @@ class _ScannerTabState extends State<ScannerTab> {
 
                 // Save options
                 CommonButton(
-                  text: 'Export to Native Contacts',
-                  icon: Icons.import_contacts,
+                  text: 'Save Contact',
+                  icon: Icons.save,
                   onPressed: () async {
                     Navigator.pop(ctx);
-                    await _saveAndSyncContact(
+                    await _saveContact(
                       nameController.text,
                       titleController.text,
                       companyController.text,
                       emailController.text,
                       phoneController.text,
                       notesController.text,
-                      exportToNative: true,
-                    );
-                  },
-                ),
-                const SizedBox(height: AppSizes.s12),
-                CommonButton(
-                  text: 'Save Internally',
-                  isOutlined: true,
-                  onPressed: () async {
-                    Navigator.pop(ctx);
-                    await _saveAndSyncContact(
-                      nameController.text,
-                      titleController.text,
-                      companyController.text,
-                      emailController.text,
-                      phoneController.text,
-                      notesController.text,
-                      exportToNative: false,
                     );
                   },
                 ),
@@ -306,15 +297,26 @@ class _ScannerTabState extends State<ScannerTab> {
     });
   }
 
-  Future<void> _saveAndSyncContact(
+  Future<void> _saveContact(
     String name,
     String title,
     String company,
     String email,
     String phone,
-    String notes, {
-    required bool exportToNative,
-  }) async {
+    String notes,
+  ) async {
+    // Explicitly request native contact permission before proceeding to save/sync
+    if (!await fc.FlutterContacts.requestPermission()) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Contacts permission is required to save and sync to your device.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
     final contact = ContactModel.create(
       name: name,
       jobTitle: title,
@@ -324,53 +326,13 @@ class _ScannerTabState extends State<ScannerTab> {
       notes: notes,
     );
 
-    bool exported = false;
-
-    if (exportToNative) {
-      if (await fc.FlutterContacts.requestPermission()) {
-        try {
-          final fcContact = fc.Contact();
-          final nameParts = name.split(' ');
-          if (nameParts.length > 1) {
-            fcContact.name.first = nameParts.first;
-            fcContact.name.last = nameParts.sublist(1).join(' ');
-          } else {
-            fcContact.name.first = name;
-          }
-
-          if (company.isNotEmpty || title.isNotEmpty) {
-            fcContact.organizations = [
-              fc.Organization()
-                ..company = company
-                ..title = title
-            ];
-          }
-
-          if (email.isNotEmpty) fcContact.emails = [fc.Email(email)];
-          if (phone.isNotEmpty) fcContact.phones = [fc.Phone(phone)];
-          fcContact.notes = [fc.Note('Scanned via Lexicon Pro')];
-
-          await fcContact.insert();
-          exported = true;
-        } catch (e) {
-          AppLogger.e('Failed to export to native contact book', error: e);
-        }
-      }
-    }
-
-    final saved = await _contactsController.saveContact(
-      contact.copyWith(exportedToDevice: exported),
-    );
+    final saved = await _contactsController.saveContact(contact);
 
     if (saved) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            exportToNative && exported
-                ? 'Contact exported and saved successfully!'
-                : 'Contact saved internally!',
-          ),
+        const SnackBar(
+          content: Text('Contact saved and synced successfully!'),
           backgroundColor: AppColors.success,
         ),
       );
@@ -403,13 +365,52 @@ class _ScannerTabState extends State<ScannerTab> {
                           ),
                         ),
 
-                      // Scanning Frame overlay
-                      Container(
+                      // Scanning Frame overlay with moving laser line animation
+                      SizedBox(
                         width: AppSizes.scanFrameWidth,
                         height: AppSizes.scanFrameHeight,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: AppColors.primary, width: 2),
-                          borderRadius: BorderRadius.circular(AppSizes.radiusMD),
+                        child: Stack(
+                          children: [
+                            // Glowing Frame Border
+                            Container(
+                              decoration: BoxDecoration(
+                                border: Border.all(color: AppColors.primary, width: 2),
+                                borderRadius: BorderRadius.circular(AppSizes.radiusMD),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.primary.withOpacity(0.12),
+                                    blurRadius: 15,
+                                    spreadRadius: 2,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            // Scanning laser line
+                            AnimatedBuilder(
+                              animation: _laserController,
+                              builder: (context, child) {
+                                final double topOffset = (AppSizes.scanFrameHeight - 4) * _laserController.value;
+                                return Positioned(
+                                  top: topOffset,
+                                  left: 6,
+                                  right: 6,
+                                  child: Container(
+                                    height: 3,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: AppColors.primary.withOpacity(0.85),
+                                          blurRadius: 10,
+                                          spreadRadius: 1.5,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
                         ),
                       ),
                     ],

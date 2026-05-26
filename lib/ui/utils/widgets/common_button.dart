@@ -67,14 +67,27 @@ class CommonButton extends StatelessWidget {
     if (icon != null) {
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: AppSizes.iconSM, color: color),
           const SizedBox(width: AppSizes.s8),
-          Text(text, style: isOutlined ? AppTextStyles.buttonOutlined : AppTextStyles.button),
+          Flexible(
+            child: Text(
+              text,
+              style: isOutlined ? AppTextStyles.buttonOutlined : AppTextStyles.button,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       );
     }
 
-    return Text(text, style: isOutlined ? AppTextStyles.buttonOutlined : AppTextStyles.button);
+    return Text(
+      text,
+      style: isOutlined ? AppTextStyles.buttonOutlined : AppTextStyles.button,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
   }
 }

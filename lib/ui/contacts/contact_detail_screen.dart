@@ -195,6 +195,17 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
   Future<void> _saveChanges() async {
     if (_contact == null || !_formKey.currentState!.validate()) return;
 
+    if (!await fc.FlutterContacts.requestPermission()) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Contacts permission is required to save and sync changes to your device.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
     final updated = _contact!.copyWith(
       name: _nameController.text,
       jobTitle: _titleController.text,
@@ -351,25 +362,11 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
                   ),
                   const SizedBox(height: AppSizes.s12),
                 ],
-                Row(
-                  children: [
-                    Expanded(
-                      child: CommonButton(
-                        text: 'Native Sync',
-                        icon: Icons.import_contacts,
-                        onPressed: _exportToNative,
-                      ),
-                    ),
-                    const SizedBox(width: AppSizes.s12),
-                    Expanded(
-                      child: CommonButton(
-                        text: 'Share Contact',
-                        icon: Icons.share,
-                        isOutlined: true,
-                        onPressed: _shareContact,
-                      ),
-                    ),
-                  ],
+                CommonButton(
+                  text: 'Share Contact',
+                  icon: Icons.share,
+                  isOutlined: true,
+                  onPressed: _shareContact,
                 ),
                 const SizedBox(height: AppSizes.s32),
 

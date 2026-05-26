@@ -13,6 +13,7 @@ class ContactModel {
   final String? notes;
   final DateTime createdAt;
   final bool exportedToDevice;
+  final String? nativeContactId; // References the contact ID in the native device address book
 
   const ContactModel({
     required this.id,
@@ -26,6 +27,7 @@ class ContactModel {
     this.notes,
     required this.createdAt,
     this.exportedToDevice = false,
+    this.nativeContactId,
   });
 
   factory ContactModel.create({
@@ -37,6 +39,7 @@ class ContactModel {
     List<String> websites = const [],
     List<String> addresses = const [],
     String? notes,
+    String? nativeContactId,
   }) {
     return ContactModel(
       id: const Uuid().v4(),
@@ -49,6 +52,7 @@ class ContactModel {
       addresses: addresses,
       notes: notes,
       createdAt: DateTime.now(),
+      nativeContactId: nativeContactId,
     );
   }
 
@@ -65,6 +69,7 @@ class ContactModel {
       notes: json['notes'] as String?,
       createdAt: DateTime.parse(json['createdAt'] as String),
       exportedToDevice: json['exportedToDevice'] as bool? ?? false,
+      nativeContactId: json['nativeContactId'] as String?,
     );
   }
 
@@ -80,6 +85,7 @@ class ContactModel {
     'notes': notes,
     'createdAt': createdAt.toIso8601String(),
     'exportedToDevice': exportedToDevice,
+    'nativeContactId': nativeContactId,
   };
 
   ContactModel copyWith({
@@ -92,6 +98,7 @@ class ContactModel {
     List<String>? addresses,
     String? notes,
     bool? exportedToDevice,
+    String? nativeContactId,
   }) {
     return ContactModel(
       id: id,
@@ -105,6 +112,7 @@ class ContactModel {
       notes: notes ?? this.notes,
       createdAt: createdAt,
       exportedToDevice: exportedToDevice ?? this.exportedToDevice,
+      nativeContactId: nativeContactId ?? this.nativeContactId,
     );
   }
 }

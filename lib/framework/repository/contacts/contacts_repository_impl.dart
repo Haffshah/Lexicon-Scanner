@@ -1,9 +1,9 @@
 import 'dart:convert';
-
 import 'package:contact_scanner/framework/repository/contacts/contacts_repository.dart';
 import 'package:contact_scanner/framework/repository/contacts/model/contact_model.dart';
 import 'package:contact_scanner/framework/utility/api_result.dart';
 import 'package:contact_scanner/framework/utility/app_logger.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ContactsRepositoryImpl implements ContactsRepository {
@@ -48,10 +48,23 @@ class ContactsRepositoryImpl implements ContactsRepository {
   @override
   Future<ApiResult<bool>> saveContact(ContactModel contact) async {
     try {
+      // Sync create or update to native device contacts
+      final String? nativeId = await _syncToNativeDevice(contact);
+      final updatedContact = contact.copyWith(
+        exportedToDevice: nativeId != null,
+        nativeContactId: nativeId,
+      );
+
       final result = await getAllContacts();
       return await result.when(
         success: (contacts) async {
-          contacts.add(contact);
+          // If the contact already exists, replace it, otherwise add it.
+          final index = contacts.indexWhere((c) => c.id == updatedContact.id);
+          if (index != -1) {
+            contacts[index] = updatedContact;
+          } else {
+            contacts.add(updatedContact);
+          }
           final list = contacts.map((c) => json.encode(c.toJson())).toList();
           final ok = await _prefs.setStringList(_keyLocalContacts, list);
           return ApiResult.success(ok);
@@ -67,12 +80,19 @@ class ContactsRepositoryImpl implements ContactsRepository {
   @override
   Future<ApiResult<bool>> updateContact(ContactModel contact) async {
     try {
+      // Sync update to native device contacts
+      final String? nativeId = await _syncToNativeDevice(contact);
+      final updatedContact = contact.copyWith(
+        exportedToDevice: nativeId != null,
+        nativeContactId: nativeId,
+      );
+
       final result = await getAllContacts();
       return await result.when(
         success: (contacts) async {
-          final index = contacts.indexWhere((c) => c.id == contact.id);
+          final index = contacts.indexWhere((c) => c.id == updatedContact.id);
           if (index != -1) {
-            contacts[index] = contact;
+            contacts[index] = updatedContact;
             final list = contacts.map((c) => json.encode(c.toJson())).toList();
             final ok = await _prefs.setStringList(_keyLocalContacts, list);
             return ApiResult.success(ok);
@@ -93,16 +113,109 @@ class ContactsRepositoryImpl implements ContactsRepository {
       final result = await getAllContacts();
       return await result.when(
         success: (contacts) async {
-          contacts.removeWhere((c) => c.id == id);
-          final list = contacts.map((c) => json.encode(c.toJson())).toList();
-          final ok = await _prefs.setStringList(_keyLocalContacts, list);
-          return ApiResult.success(ok);
+          final index = contacts.indexWhere((c) => c.id == id);
+          if (index != -1) {
+            final contactToDelete = contacts[index];
+            
+            // Delete from native device contacts as well
+            if (contactToDelete.nativeContactId != null) {
+              await _deleteFromNativeDevice(contactToDelete.nativeContactId!);
+            }
+
+            contacts.removeAt(index);
+            final list = contacts.map((c) => json.encode(c.toJson())).toList();
+            final ok = await _prefs.setStringList(_keyLocalContacts, list);
+            return ApiResult.success(ok);
+          }
+          return const ApiResult.success(false);
         },
         failure: (msg, code) => ApiResult.failure(msg, statusCode: code),
       );
     } catch (e, stackTrace) {
       AppLogger.e('Failed to delete contact', error: e, stackTrace: stackTrace);
       return ApiResult.failure(e.toString());
+    }
+  }
+
+  // ─── Native Contacts CRUD Synchronization Helpers ───────────────────────────
+
+  /// Syncs creation or update of a contact to the device's native address book.
+  /// Returns the native contact ID if successful.
+  Future<String?> _syncToNativeDevice(ContactModel contact) async {
+    try {
+      if (await FlutterContacts.requestPermission()) {
+        Contact? fcContact;
+
+        // 1. Try to load existing native contact if nativeContactId exists
+        if (contact.nativeContactId != null) {
+          fcContact = await FlutterContacts.getContact(contact.nativeContactId!);
+        }
+
+        // 2. Initialize new contact object if not found or not previously synced
+        final bool isUpdate = fcContact != null;
+        fcContact ??= Contact();
+
+        // 3. Map ContactModel fields to FlutterContacts Contact fields
+        final nameParts = contact.name.trim().split(' ');
+        if (nameParts.length > 1) {
+          fcContact.name.first = nameParts.first;
+          fcContact.name.last = nameParts.sublist(1).join(' ');
+        } else {
+          fcContact.name.first = contact.name;
+          fcContact.name.last = '';
+        }
+
+        if (contact.company != null || contact.jobTitle != null) {
+          fcContact.organizations = [
+            Organization()
+              ..company = contact.company ?? ''
+              ..title = contact.jobTitle ?? ''
+          ];
+        } else {
+          fcContact.organizations = [];
+        }
+
+        fcContact.phones = contact.phones.map((p) => Phone(p)).toList();
+        fcContact.emails = contact.emails.map((e) => Email(e)).toList();
+
+        if (contact.notes != null && contact.notes!.isNotEmpty) {
+          fcContact.notes = [Note(contact.notes!)];
+        } else {
+          fcContact.notes = [];
+        }
+
+        // 4. Save/update to native address book
+        if (isUpdate) {
+          await fcContact.update();
+          AppLogger.i('Updated native device contact: ${contact.name} (${fcContact.id})');
+        } else {
+          await fcContact.insert();
+          AppLogger.i('Created new native device contact: ${contact.name} (${fcContact.id})');
+        }
+
+        return fcContact.id;
+      } else {
+        AppLogger.w('Contacts permission denied. Cannot sync contact to device.');
+        return null;
+      }
+    } catch (e, stackTrace) {
+      AppLogger.e('Failed to sync contact with native address book', error: e, stackTrace: stackTrace);
+      return null;
+    }
+  }
+
+  /// Deletes a contact from the device's native address book.
+  Future<void> _deleteFromNativeDevice(String nativeId) async {
+    try {
+      if (await FlutterContacts.requestPermission()) {
+        final fcContact = await FlutterContacts.getContact(nativeId);
+        if (fcContact != null) {
+          await fcContact.delete();
+          AppLogger.i('Successfully deleted native device contact: $nativeId');
+        }
+      }
+    } catch (e, stackTrace) {
+      AppLogger.e('Failed to delete native device contact: $nativeId', error: e, stackTrace: stackTrace);
     }
   }
 }

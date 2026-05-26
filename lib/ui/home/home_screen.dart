@@ -87,26 +87,43 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 ),
               ],
             ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border, width: 1)),
-        ),
-        child: TabBar(
-          controller: _tabController,
-          indicatorColor: AppColors.primary,
-          labelColor: AppColors.primary,
-          unselectedLabelColor: AppColors.textSecondary,
-          labelStyle: const TextStyle(fontWeight: FontWeight.bold),
-          tabs: const [
-            Tab(
-              icon: Icon(Icons.camera_alt),
-              text: 'Scan Card',
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          height: 70,
+          margin: const EdgeInsets.fromLTRB(AppSizes.s20, 0, AppSizes.s20, AppSizes.s16),
+          decoration: BoxDecoration(
+            color: AppColors.bgSurface,
+            borderRadius: BorderRadius.circular(35),
+            border: Border.all(color: AppColors.border, width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.4),
+                blurRadius: 15,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(35),
+            child: TabBar(
+              controller: _tabController,
+              indicatorColor: AppColors.transparent, // Remove line indicator
+              labelColor: AppColors.primary,
+              unselectedLabelColor: AppColors.textSecondary,
+              labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+              tabs: const [
+                Tab(
+                  icon: Icon(Icons.camera_alt, size: 22),
+                  text: 'Scan Card',
+                ),
+                Tab(
+                  icon: Icon(Icons.import_contacts, size: 22),
+                  text: 'Contacts',
+                ),
+              ],
             ),
-            Tab(
-              icon: Icon(Icons.contacts),
-              text: 'Contacts',
-            ),
-          ],
+          ),
         ),
       ),
     );
