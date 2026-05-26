@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "227126376566",
+    "project_id": "contact-s-361e1",
+    "storage_bucket": "contact-s-361e1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:227126376566:android:f5dcbfd958a9587f600757",
+        "android_client_info": {
+          "package_name": "com.app.contact_scanne"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBYydWW9eDGQ5KjVJmLadtGF6OVWsrkBpY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

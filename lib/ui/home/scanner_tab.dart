@@ -1,0 +1,426 @@
+import 'dart:io';
+import 'package:camera/camera.dart';
+import 'package:contact_scanner/framework/controller/contacts/contacts_controller.dart';
+import 'package:contact_scanner/framework/controller/scanner/scanner_controller.dart';
+import 'package:contact_scanner/framework/dependency_injection/inject.dart';
+import 'package:contact_scanner/framework/repository/contacts/model/contact_model.dart';
+import 'package:contact_scanner/framework/utility/app_logger.dart';
+import 'package:contact_scanner/ui/utils/theme/app_colors.dart';
+import 'package:contact_scanner/ui/utils/theme/app_sizes.dart';
+import 'package:contact_scanner/ui/utils/theme/app_text_styles.dart';
+import 'package:contact_scanner/ui/utils/widgets/common_button.dart';
+import 'package:contact_scanner/ui/utils/widgets/common_form_field.dart';
+import 'package:contact_scanner/ui/utils/widgets/dialog_progressbar.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_contacts/flutter_contacts.dart' as fc;
+import 'package:permission_handler/permission_handler.dart';
+
+class ScannerTab extends StatefulWidget {
+  final List<CameraDescription> cameras;
+
+  const ScannerTab({super.key, required this.cameras});
+
+  @override
+  State<ScannerTab> createState() => _ScannerTabState();
+}
+
+class _ScannerTabState extends State<ScannerTab> {
+  final ScannerController _scannerController = getIt<ScannerController>();
+  final ContactsController _contactsController = getIt<ContactsController>();
+  CameraController? _cameraController;
+  bool _isCameraInitialized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _requestCameraPermission();
+    _scannerController.addListener(_onScannerStateChanged);
+  }
+
+  @override
+  void dispose() {
+    _scannerController.removeListener(_onScannerStateChanged);
+    _cameraController?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _requestCameraPermission() async {
+    final status = await Permission.camera.request();
+    if (status.isGranted) {
+      _initCamera();
+    } else {
+      AppLogger.w('Camera permission denied.');
+    }
+  }
+
+  void _initCamera() {
+    if (widget.cameras.isNotEmpty) {
+      _cameraController = CameraController(
+        widget.cameras.first,
+        ResolutionPreset.high,
+        enableAudio: false,
+      );
+
+      _cameraController!.initialize().then((_) {
+        if (!mounted) return;
+        setState(() {
+          _isCameraInitialized = true;
+        });
+      }).catchError((e) {
+        AppLogger.e('Failed to initialize camera', error: e);
+      });
+    }
+  }
+
+  void _onScannerStateChanged() {
+    if (_scannerController.scanState.isLoading) {
+      DialogProgressBar.show(context, _scannerController.statusMessage);
+    } else {
+      // Dismiss progress bar if it's currently open
+      if (ModalRoute.of(context)?.isCurrent == false) {
+        DialogProgressBar.dismiss(context);
+      }
+
+      if (_scannerController.scanState.isSuccess && _scannerController.scanState.data != null) {
+        final extracted = _scannerController.scanState.data!;
+        _showEditSaveBottomSheet(extracted.toJson());
+      } else if (_scannerController.scanState.isError) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_scannerController.scanState.errorMessage ?? 'Analysis failed'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _captureAndAnalyze() async {
+    if (_cameraController == null || !_cameraController!.value.isInitialized || _scannerController.isProcessing) {
+      return;
+    }
+
+    try {
+      final XFile photo = await _cameraController!.takePicture();
+      final File file = File(photo.path);
+      final bytes = await file.readAsBytes();
+
+      await _scannerController.analyzeBusinessCard(bytes);
+    } catch (e) {
+      AppLogger.e('Failed to capture frame', error: e);
+    }
+  }
+
+  void _showEditSaveBottomSheet(Map<String, dynamic> contactJson) {
+    // Local copy of scanned contact to edit
+    final Map<String, dynamic> editableContact = Map.from(contactJson);
+
+    // Initialize temporary fields
+    final String name = editableContact['name'] ?? '';
+    final String jobTitle = editableContact['jobTitle'] ?? '';
+    final String company = editableContact['company'] ?? '';
+    final String email = (editableContact['emails'] != null && (editableContact['emails'] as List).isNotEmpty)
+        ? editableContact['emails'].first
+        : '';
+    final String phone = (editableContact['phones'] != null && (editableContact['phones'] as List).isNotEmpty)
+        ? editableContact['phones'].first
+        : '';
+    final String notes = editableContact['notes'] ?? '';
+
+    final nameController = TextEditingController(text: name);
+    final titleController = TextEditingController(text: jobTitle);
+    final companyController = TextEditingController(text: company);
+    final emailController = TextEditingController(text: email);
+    final phoneController = TextEditingController(text: phone);
+    final notesController = TextEditingController(text: notes);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.bgSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppSizes.radiusXL)),
+      ),
+      builder: (ctx) {
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(ctx).viewInsets.bottom,
+            top: AppSizes.s24,
+            left: AppSizes.s20,
+            right: AppSizes.s20,
+          ),
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.psychology, color: AppColors.primary, size: AppSizes.iconMD),
+                    const SizedBox(width: AppSizes.s10),
+                    Text(
+                      'Extracted Intelligence',
+                      style: AppTextStyles.headlineSmall.copyWith(fontWeight: AppTextStyles.fwBold),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      icon: const Icon(Icons.close, color: AppColors.textSecondary),
+                      onPressed: () => Navigator.pop(ctx),
+                    )
+                  ],
+                ),
+                const Divider(),
+                const SizedBox(height: AppSizes.s16),
+
+                CommonFormField(
+                  label: 'Full Name',
+                  controller: nameController,
+                  prefixIcon: Icons.person,
+                ),
+                const SizedBox(height: AppSizes.s16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: CommonFormField(
+                        label: 'Job Title',
+                        controller: titleController,
+                      ),
+                    ),
+                    const SizedBox(width: AppSizes.s16),
+                    Expanded(
+                      child: CommonFormField(
+                        label: 'Company',
+                        controller: companyController,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSizes.s16),
+                CommonFormField(
+                  label: 'Email Address',
+                  controller: emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  prefixIcon: Icons.email,
+                ),
+                const SizedBox(height: AppSizes.s16),
+                CommonFormField(
+                  label: 'Phone Number',
+                  controller: phoneController,
+                  keyboardType: TextInputType.phone,
+                  prefixIcon: Icons.phone,
+                ),
+                const SizedBox(height: AppSizes.s24),
+
+                // Save options
+                CommonButton(
+                  text: 'Export to Native Contacts',
+                  icon: Icons.import_contacts,
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    await _saveAndSyncContact(
+                      nameController.text,
+                      titleController.text,
+                      companyController.text,
+                      emailController.text,
+                      phoneController.text,
+                      notesController.text,
+                      exportToNative: true,
+                    );
+                  },
+                ),
+                const SizedBox(height: AppSizes.s12),
+                CommonButton(
+                  text: 'Save Internally',
+                  isOutlined: true,
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    await _saveAndSyncContact(
+                      nameController.text,
+                      titleController.text,
+                      companyController.text,
+                      emailController.text,
+                      phoneController.text,
+                      notesController.text,
+                      exportToNative: false,
+                    );
+                  },
+                ),
+                const SizedBox(height: AppSizes.s24),
+              ],
+            ),
+          ),
+        );
+      },
+    ).then((_) {
+      // Clear scanner result when bottom sheet closes
+      _scannerController.resetScan();
+    });
+  }
+
+  Future<void> _saveAndSyncContact(
+    String name,
+    String title,
+    String company,
+    String email,
+    String phone,
+    String notes, {
+    required bool exportToNative,
+  }) async {
+    final contact = ContactModel.create(
+      name: name,
+      jobTitle: title,
+      company: company,
+      emails: email.isNotEmpty ? [email] : [],
+      phones: phone.isNotEmpty ? [phone] : [],
+      notes: notes,
+    );
+
+    bool exported = false;
+
+    if (exportToNative) {
+      if (await fc.FlutterContacts.requestPermission()) {
+        try {
+          final fcContact = fc.Contact();
+          final nameParts = name.split(' ');
+          if (nameParts.length > 1) {
+            fcContact.name.first = nameParts.first;
+            fcContact.name.last = nameParts.sublist(1).join(' ');
+          } else {
+            fcContact.name.first = name;
+          }
+
+          if (company.isNotEmpty || title.isNotEmpty) {
+            fcContact.organizations = [
+              fc.Organization()
+                ..company = company
+                ..title = title
+            ];
+          }
+
+          if (email.isNotEmpty) fcContact.emails = [fc.Email(email)];
+          if (phone.isNotEmpty) fcContact.phones = [fc.Phone(phone)];
+          fcContact.notes = [fc.Note('Scanned via Lexicon Pro')];
+
+          await fcContact.insert();
+          exported = true;
+        } catch (e) {
+          AppLogger.e('Failed to export to native contact book', error: e);
+        }
+      }
+    }
+
+    final saved = await _contactsController.saveContact(
+      contact.copyWith(exportedToDevice: exported),
+    );
+
+    if (saved) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            exportToNative && exported
+                ? 'Contact exported and saved successfully!'
+                : 'Contact saved internally!',
+          ),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.bgDark,
+      body: Column(
+        children: [
+          // Camera Preview Window
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSizes.s20),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppSizes.radiusLG),
+                child: Container(
+                  color: AppColors.bgCard,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      if (_isCameraInitialized && _cameraController != null)
+                        CameraPreview(_cameraController!)
+                      else
+                        const Center(
+                          child: CircularProgressIndicator(
+                            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                          ),
+                        ),
+
+                      // Scanning Frame overlay
+                      Container(
+                        width: AppSizes.scanFrameWidth,
+                        height: AppSizes.scanFrameHeight,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: AppColors.primary, width: 2),
+                          borderRadius: BorderRadius.circular(AppSizes.radiusMD),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // Status & Capture Control Panel
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppSizes.s24, vertical: AppSizes.s20),
+            decoration: const BoxDecoration(
+              color: AppColors.bgSurface,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(AppSizes.radiusLG)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _scannerController.statusMessage,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    fontStyle: FontStyle.italic,
+                    color: AppColors.textSecondary,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSizes.s20),
+                Center(
+                  child: GestureDetector(
+                    onTap: _captureAndAnalyze,
+                    child: Container(
+                      width: AppSizes.fabSize,
+                      height: AppSizes.fabSize,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.primary,
+                            blurRadius: 15,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.camera_alt,
+                        color: AppColors.black,
+                        size: AppSizes.iconLG,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
