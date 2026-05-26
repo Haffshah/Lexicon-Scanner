@@ -11,6 +11,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_contacts/flutter_contacts.dart' as fc;
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../framework/utility/app_logger.dart';
 
 class ContactDetailScreen extends StatefulWidget {
   final String contactId;
@@ -111,7 +114,7 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
         }
 
         await fcContact.insert();
-        
+
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -151,6 +154,23 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
         'NOTE:${_contact!.notes ?? ''}\n'
         'END:VCARD';
     Share.share(vcard, subject: 'Contact Info - ${_contact!.name}');
+  }
+
+  Future<void> _makeCall(String phoneNumber) async {
+    if (phoneNumber.isEmpty) return;
+    final Uri launchUri = Uri(
+      scheme: 'tel',
+      path: phoneNumber,
+    );
+    try {
+      if (await canLaunchUrl(launchUri)) {
+        await launchUrl(launchUri);
+      } else {
+        AppLogger.e('Could not launch calling app for: $phoneNumber');
+      }
+    } catch (e) {
+      AppLogger.e('Error launching call', error: e);
+    }
   }
 
   void _copyToClipboard(String text, String fieldName) {
@@ -323,6 +343,14 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
                 const SizedBox(height: AppSizes.s32),
 
                 // Actions Section
+                if (_phoneController.text.isNotEmpty) ...[
+                  CommonButton(
+                    text: 'Call ${_phoneController.text}',
+                    icon: Icons.phone,
+                    onPressed: () => _makeCall(_phoneController.text),
+                  ),
+                  const SizedBox(height: AppSizes.s12),
+                ],
                 Row(
                   children: [
                     Expanded(

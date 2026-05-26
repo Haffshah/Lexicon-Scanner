@@ -46,7 +46,7 @@ class ScannerRepositoryImpl implements ScannerRepository {
       } else {
         AppLogger.i('Analyzing card via Direct Client Vertex AI');
         final model = FirebaseAI.googleAI().generativeModel(
-          model: 'gemini-1.5-flash',
+          model: 'gemini-3.1-flash-lite',
         );
 
         final content = [

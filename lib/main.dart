@@ -1,3 +1,4 @@
+import 'package:contact_scanner/firebase_options.dart';
 import 'package:contact_scanner/ui/splash/splash_screen.dart';
 import 'package:contact_scanner/ui/utils/const/globals.dart';
 import 'package:contact_scanner/ui/utils/theme/app_theme.dart';
@@ -10,7 +11,9 @@ void main() async {
 
   // Initialize Firebase (Required for the standard modern Vertex AI SDK)
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
   } catch (e) {
     debugPrint('Error in Firebase Initialization: $e');
   }

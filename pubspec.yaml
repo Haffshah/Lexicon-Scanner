@@ -21,6 +21,8 @@ dependencies:
   get_it: ^9.2.1
   shared_preferences: ^2.2.0
   google_fonts: ^6.1.0
+  image_picker: ^1.0.7
+  url_launcher: ^6.2.0
 
 dev_dependencies:
   flutter_test:

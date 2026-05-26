@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:camera/camera.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:contact_scanner/framework/controller/contacts/contacts_controller.dart';
 import 'package:contact_scanner/framework/controller/scanner/scanner_controller.dart';
 import 'package:contact_scanner/framework/dependency_injection/inject.dart';
@@ -85,12 +87,8 @@ class _ScannerTabState extends State<ScannerTab> {
         final extracted = _scannerController.scanState.data!;
         _showEditSaveBottomSheet(extracted.toJson());
       } else if (_scannerController.scanState.isError) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(_scannerController.scanState.errorMessage ?? 'Analysis failed'),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        // Suppress showing error on screen
+        AppLogger.w('Card analysis failed: ${_scannerController.scanState.errorMessage}');
       }
     }
   }
@@ -108,6 +106,39 @@ class _ScannerTabState extends State<ScannerTab> {
       await _scannerController.analyzeBusinessCard(bytes);
     } catch (e) {
       AppLogger.e('Failed to capture frame', error: e);
+    }
+  }
+
+  Future<void> _pickFromGallery() async {
+    if (_scannerController.isProcessing) return;
+
+    try {
+      final ImagePicker picker = ImagePicker();
+      final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+      
+      if (image != null) {
+        final bytes = await image.readAsBytes();
+        await _scannerController.analyzeBusinessCard(bytes);
+      }
+    } catch (e) {
+      AppLogger.e('Failed to pick image from gallery', error: e);
+    }
+  }
+
+  Future<void> _makeCall(String phoneNumber) async {
+    if (phoneNumber.isEmpty) return;
+    final Uri launchUri = Uri(
+      scheme: 'tel',
+      path: phoneNumber,
+    );
+    try {
+      if (await canLaunchUrl(launchUri)) {
+        await launchUrl(launchUri);
+      } else {
+        AppLogger.e('Could not launch calling app for: $phoneNumber');
+      }
+    } catch (e) {
+      AppLogger.e('Error launching call', error: e);
     }
   }
 
@@ -210,7 +241,24 @@ class _ScannerTabState extends State<ScannerTab> {
                   keyboardType: TextInputType.phone,
                   prefixIcon: Icons.phone,
                 ),
-                const SizedBox(height: AppSizes.s24),
+                // Call Option (Only if phone number is available)
+                ListenableBuilder(
+                  listenable: phoneController,
+                  builder: (context, _) {
+                    if (phoneController.text.isEmpty) return const SizedBox.shrink();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        CommonButton(
+                          text: 'Call ${phoneController.text}',
+                          icon: Icons.phone,
+                          onPressed: () => _makeCall(phoneController.text),
+                        ),
+                        const SizedBox(height: AppSizes.s12),
+                      ],
+                    );
+                  },
+                ),
 
                 // Save options
                 CommonButton(
@@ -390,31 +438,56 @@ class _ScannerTabState extends State<ScannerTab> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSizes.s20),
-                Center(
-                  child: GestureDetector(
-                    onTap: _captureAndAnalyze,
-                    child: Container(
-                      width: AppSizes.fabSize,
-                      height: AppSizes.fabSize,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Pick from Gallery Button
+                    Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.bgCard,
                         shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary,
-                            blurRadius: 15,
-                            spreadRadius: 1,
-                          ),
-                        ],
+                        border: Border.all(color: AppColors.border),
                       ),
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.camera_alt,
-                        color: AppColors.black,
-                        size: AppSizes.iconLG,
+                      child: IconButton(
+                        icon: const Icon(
+                          Icons.photo_library,
+                          color: AppColors.primary,
+                          size: AppSizes.iconMD,
+                        ),
+                        onPressed: _pickFromGallery,
+                        tooltip: 'Pick from Gallery',
                       ),
                     ),
-                  ),
+                    const SizedBox(width: AppSizes.s24),
+                    // Capture Button
+                    GestureDetector(
+                      onTap: _captureAndAnalyze,
+                      child: Container(
+                        width: AppSizes.fabSize,
+                        height: AppSizes.fabSize,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary,
+                              blurRadius: 15,
+                              spreadRadius: 1,
+                            ),
+                          ],
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.camera_alt,
+                          color: AppColors.black,
+                          size: AppSizes.iconLG,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSizes.s24),
+                    // Balanced placeholder space to keep the Capture button centered
+                    const SizedBox(width: 48),
+                  ],
                 ),
               ],
             ),
