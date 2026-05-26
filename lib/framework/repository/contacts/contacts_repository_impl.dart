@@ -148,7 +148,7 @@ class ContactsRepositoryImpl implements ContactsRepository {
 
         // 1. Try to load existing native contact if nativeContactId exists
         if (contact.nativeContactId != null) {
-          fcContact = await FlutterContacts.getContact(contact.nativeContactId!);
+          fcContact = await FlutterContacts.getContact(contact.nativeContactId!, withAccounts: true);
         }
 
         // 2. Initialize new contact object if not found or not previously synced
@@ -189,7 +189,41 @@ class ContactsRepositoryImpl implements ContactsRepository {
           await fcContact.update();
           AppLogger.i('Updated native device contact: ${contact.name} (${fcContact.id})');
         } else {
-          await fcContact.insert();
+          Account? targetAccount;
+          try {
+            final existingContacts = await FlutterContacts.getContacts(withAccounts: true);
+            for (final c in existingContacts) {
+              if (c.accounts.isNotEmpty) {
+                final cloudAcc = c.accounts.firstWhere(
+                  (acc) => acc.type.toLowerCase().contains('google') ||
+                           acc.type.toLowerCase().contains('samsung') ||
+                           acc.type.toLowerCase().contains('cloud') ||
+                           acc.type.toLowerCase().contains('apple'),
+                  orElse: () => c.accounts.first,
+                );
+                targetAccount = cloudAcc;
+                break;
+              }
+            }
+          } catch (e) {
+            AppLogger.w('Failed to query device accounts: $e');
+          }
+
+          if (targetAccount != null) {
+            fcContact.accounts = [targetAccount];
+            AppLogger.i('Saving native contact with account: ${targetAccount.name} (${targetAccount.type})');
+            final inserted = await fcContact.insert();
+            fcContact = inserted;
+          } else {
+            AppLogger.i('No native account found. Falling back to native contacts creator UI.');
+            final inserted = await FlutterContacts.openExternalInsert(fcContact);
+            if (inserted != null) {
+              fcContact = inserted;
+            } else {
+              AppLogger.w('User cancelled native contact creation.');
+              return null;
+            }
+          }
           AppLogger.i('Created new native device contact: ${contact.name} (${fcContact.id})');
         }
 

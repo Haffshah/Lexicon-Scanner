@@ -113,15 +113,54 @@ class _ContactDetailScreenState extends State<ContactDetailScreen> {
           fcContact.notes = [fc.Note(_contact!.notes!)];
         }
 
-        await fcContact.insert();
+        fc.Account? targetAccount;
+        try {
+          final existingContacts = await fc.FlutterContacts.getContacts(withAccounts: true);
+          for (final c in existingContacts) {
+            if (c.accounts.isNotEmpty) {
+              final cloudAcc = c.accounts.firstWhere(
+                (acc) => acc.type.toLowerCase().contains('google') ||
+                         acc.type.toLowerCase().contains('samsung') ||
+                         acc.type.toLowerCase().contains('cloud') ||
+                         acc.type.toLowerCase().contains('apple'),
+                orElse: () => c.accounts.first,
+              );
+              targetAccount = cloudAcc;
+              break;
+            }
+          }
+        } catch (e) {
+          AppLogger.w('Failed to query device accounts: $e');
+        }
+
+        bool saved = false;
+        if (targetAccount != null) {
+          fcContact.accounts = [targetAccount];
+          await fcContact.insert();
+          saved = true;
+        } else {
+          final inserted = await fc.FlutterContacts.openExternalInsert(fcContact);
+          if (inserted != null) {
+            saved = true;
+          }
+        }
 
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Successfully exported directly to Native Contacts!'),
-            backgroundColor: AppColors.success,
-          ),
-        );
+        if (saved) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Successfully exported directly to Native Contacts!'),
+              backgroundColor: AppColors.success,
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Export to Native Contacts cancelled.'),
+              backgroundColor: AppColors.warning,
+            ),
+          );
+        }
       } catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
