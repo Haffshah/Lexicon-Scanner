@@ -36,19 +36,19 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBYydWW9eDGQ5KjVJmLadtGF6OVWsrkBpY',
-    appId: '1:227126376566:android:f5dcbfd958a9587f600757',
-    messagingSenderId: '227126376566',
-    projectId: 'contact-s-361e1',
-    storageBucket: 'contact-s-361e1.firebasestorage.app',
+    apiKey: 'YOUR_ANDROID_API_KEY',
+    appId: 'YOUR_ANDROID_APP_ID',
+    messagingSenderId: 'YOUR_SENDER_ID',
+    projectId: 'YOUR_PROJECT_ID',
+    storageBucket: 'YOUR_STORAGE_BUCKET',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyBYydWW9eDGQ5KjVJmLadtGF6OVWsrkBpY',
-    appId: '1:227126376566:ios:f5dcbfd958a9587f600757',
-    messagingSenderId: '227126376566',
-    projectId: 'contact-s-361e1',
-    iosBundleId: 'com.app.contact_scanne',
-    storageBucket: 'contact-s-361e1.firebasestorage.app',
+    apiKey: 'YOUR_IOS_API_KEY',
+    appId: 'YOUR_IOS_APP_ID',
+    messagingSenderId: 'YOUR_SENDER_ID',
+    projectId: 'YOUR_PROJECT_ID',
+    iosBundleId: 'YOUR_IOS_BUNDLE_ID',
+    storageBucket: 'YOUR_STORAGE_BUCKET',
   );
 }

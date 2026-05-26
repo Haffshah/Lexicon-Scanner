@@ -4,6 +4,16 @@ A sophisticated Flutter application that uses **Google Vertex AI** (via Firebase
 
 ---
 
+## 💡 Why Lexicon Pro?
+
+Manually entering contact information from physical business cards is time-consuming, tedious, and prone to human error. **Lexicon Pro** was introduced to solve this bottleneck by combining advanced AI-powered text recognition with seamless native mobile integration:
+* **Automated Data Capture:** Instantly extracts all key metadata (Name, Job Title, Company, Emails, Phones, Websites, Addresses, and Notes) from a single photo.
+* **Intelligent Structure Mapping:** Leverages Google Vertex AI to parse unstructured text into highly accurate JSON objects.
+* **Direct Sync:** Connects to native iOS and Android address books with formatting validations, allowing users to save card contacts directly to their phone directories in one tap.
+* **Enterprise Security:** Supports a secure backend proxy flow to protect cloud keys, ensuring sensitive credentials are never stored in the compiled mobile binary.
+
+---
+
 ## 🎬 Working Demos
 Watch the app in action:
 * [Demo Video 1](https://drive.google.com/file/d/1rOzXZX9onRH-oOe3HH2GlP-4QhZmhsdg/view?usp=sharing)
